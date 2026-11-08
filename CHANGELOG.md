@@ -2,6 +2,16 @@
 
 # Changelog
 
+### [version 1.0.0-fork.40](https://github.com/xuhuafeifei/my-lobe-editor)
+
+<sup>Released on **2026-11-08**</sup>
+
+#### 🐛 Bug Fixes
+
+- **markdown**: multi-paragraph blockquotes now prefix every line with `>` on export (was only first line → later quote content looked cleared after MD round-trip).
+
+<br/>
+
 ### [version 1.0.0-fork.39](https://github.com/xuhuafeifei/my-lobe-editor)
 
 <sup>Released on **2026-11-06**</sup>

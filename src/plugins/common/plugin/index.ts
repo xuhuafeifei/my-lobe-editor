@@ -289,9 +289,22 @@ export const CommonPlugin: IEditorPluginConstructor<CommonPluginOptions> = class
     // Register quote writer only if quote format is enabled
     if (formats.quote) {
       markdownService.registerMarkdownWriter('quote', (ctx, node) => {
-        if ($isQuoteNode(node)) {
-          ctx.wrap('> ', breakMark);
-        }
+        if (!$isQuoteNode(node)) return;
+        // Must prefix EVERY line with `>`. wrap('> ', …) only marks the first line;
+        // multi-paragraph quotes then dump later lines as normal text, and
+        // MD→Lexical round-trips look like “content after > was cleared”.
+        ctx.wrap('', breakMark);
+        ctx.addProcessor((_before, content, after) => {
+          const trimmed = content.replace(/(?:\r?\n)+$/u, '');
+          if (trimmed.length === 0) {
+            return `>${after}`;
+          }
+          const quoted = trimmed
+            .split(/\r?\n/u)
+            .map((line) => (line.length > 0 ? `> ${line}` : '>'))
+            .join('\n');
+          return `${quoted}${after}`;
+        });
       });
     }
 
