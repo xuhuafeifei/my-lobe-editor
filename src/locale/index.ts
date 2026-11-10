@@ -29,6 +29,9 @@ const locale = {
     download: 'Download',
     replace: 'Replace',
   },
+  slash: {
+    addBlock: 'Add block',
+  },
   link: {
     copyFailed: 'Copy failed',
     copyText: 'Copy Text',

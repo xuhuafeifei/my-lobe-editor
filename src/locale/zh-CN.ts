@@ -29,6 +29,9 @@ const zhCN = {
     download: '下载',
     replace: '替换',
   },
+  slash: {
+    addBlock: '添加块',
+  },
   link: {
     copyFailed: '复制失败',
     copyText: '复制文本',

@@ -2,6 +2,16 @@
 
 # Changelog
 
+### [version 1.0.0-fork.42](https://github.com/xuhuafeifei/my-lobe-editor)
+
+<sup>Released on **2026-11-10**</sup>
+
+#### ✨ Features
+
+- **slash**: register the block "add block" (+) action button into the block menu service; clicking it inserts an empty block after the current one and opens the slash menu.
+
+<br/>
+
 ### [version 1.0.0-fork.41](https://github.com/xuhuafeifei/my-lobe-editor)
 
 <sup>Released on **2026-11-10**</sup>
