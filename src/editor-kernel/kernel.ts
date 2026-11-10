@@ -29,6 +29,7 @@ import { HotkeyId } from '@/types/hotkey';
 import {
   Commands,
   IDecorator,
+  INodeRegistrationTransform,
   IDocumentOptions,
   IEditor,
   IEditorKernel,
@@ -70,6 +71,10 @@ export class Kernel extends EventEmitter implements IEditorKernel {
   private pluginsConfig: Map<IEditorPluginConstructor<any>, any> = new Map();
   private pluginsInstances: Array<IEditorPlugin<any>> = [];
   private nodes: Array<LexicalNodeConfig> = [];
+  /** 注册节点前的变换钩子（例如给某个节点打补丁），见 registerNodeTransform */
+  private nodeTransforms: Array<INodeRegistrationTransform> = [];
+  /** 需要挂在 contenteditable 根节点上的 class，见 registerRootClassName */
+  private rootClassNames: Set<string> = new Set();
   private themes: Record<string, any> = {
     [EDITOR_THEME_KEY]: generateEditorId(),
   }; // Used to store theme configuration
@@ -176,6 +181,8 @@ export class Kernel extends EventEmitter implements IEditorKernel {
       }
     });
     this.pluginsInstances = [];
+    this.nodeTransforms = [];
+    this.rootClassNames.clear();
     // Clear services to support hot reload
     this.serviceMap.clear();
     // Clear decorators to prevent memory leaks
@@ -202,6 +209,7 @@ export class Kernel extends EventEmitter implements IEditorKernel {
       }
       this.logger.warn('[Editor] Editor is already initialized, updating root element only');
       this.editor.setRootElement(dom);
+      this.applyRootClassNames(dom);
       return this.editor;
     }
 
@@ -221,7 +229,7 @@ export class Kernel extends EventEmitter implements IEditorKernel {
       __kernel: this,
       editable,
       namespace: 'lobehub',
-      nodes: this.nodes,
+      nodes: this.resolveNodesForInitialization(),
       onError: (error: Error) => {
         this.logger.error('❌ Lexical editor error:', error);
         this.emit('error', error);
@@ -230,6 +238,7 @@ export class Kernel extends EventEmitter implements IEditorKernel {
     }));
     this.headlessEditor = false;
     this.editor.setRootElement(dom);
+    this.applyRootClassNames(dom);
     registerEvent(editor, dom);
 
     this.pluginsInstances.forEach((plugin) => {
@@ -268,7 +277,7 @@ export class Kernel extends EventEmitter implements IEditorKernel {
       // @ts-expect-error Inject into lexical editor instance
       __kernel: this,
       namespace: 'lobehub',
-      nodes: this.nodes,
+      nodes: this.resolveNodesForInitialization(),
       onError: (error: Error) => {
         this.logger.error('❌ Lexical editor error:', error);
         this.emit('error', error);
@@ -304,7 +313,7 @@ export class Kernel extends EventEmitter implements IEditorKernel {
       // @ts-expect-error Inject into lexical editor instance
       __kernel: this,
       namespace: 'lobehub-headless',
-      nodes: this.nodes,
+      nodes: this.resolveNodesForInitialization(),
       onError: (error: Error) => {
         this.logger.error('❌ Lexical headless editor error:', error);
         this.emit('error', error);
@@ -643,6 +652,66 @@ export class Kernel extends EventEmitter implements IEditorKernel {
     }
     this.logger.debug(`🔌 Registered ${plugins.length} plugins`);
     return this;
+  }
+
+  registerNodeTransform(transform: INodeRegistrationTransform): () => void {
+    this.nodeTransforms.push(transform);
+
+    return () => {
+      this.nodeTransforms = this.nodeTransforms.filter((item) => item !== transform);
+    };
+  }
+
+  registerRootClassName(className: string): () => void {
+    const classNames = className.split(/\s+/).filter(Boolean);
+
+    for (const item of classNames) {
+      this.rootClassNames.add(item);
+    }
+
+    const rootElement = this.editor?.getRootElement();
+    if (rootElement) {
+      rootElement.classList.add(...classNames);
+    }
+
+    return () => {
+      for (const item of classNames) {
+        this.rootClassNames.delete(item);
+      }
+
+      const currentRootElement = this.editor?.getRootElement();
+      if (currentRootElement) {
+        currentRootElement.classList.remove(...classNames);
+      }
+    };
+  }
+
+  /** 把已注册的 root class 应用到新建的根节点上 */
+  private applyRootClassNames(dom: HTMLElement): void {
+    if (this.rootClassNames.size === 0) return;
+    dom.classList.add(...Array.from(this.rootClassNames));
+  }
+
+  /** 初始化前跑一遍节点变换，返回最终交给 Lexical 的节点表 */
+  private resolveNodesForInitialization(): Array<LexicalNodeConfig> {
+    const resolved = this.nodes.flatMap((node, index) => {
+      let current: LexicalNodeConfig | null | undefined = node;
+
+      for (const transform of this.nodeTransforms) {
+        current = transform(current as LexicalNodeConfig, index);
+        if (!current) return [];
+      }
+
+      return [current];
+    });
+
+    if (resolved.length !== this.nodes.length) {
+      this.logger.debug(
+        `🧩 Node transform filtered ${this.nodes.length - resolved.length} nodes before editor initialization`,
+      );
+    }
+
+    return resolved;
   }
 
   registerNodes(nodes: Array<LexicalNodeConfig>) {

@@ -1,5 +1,10 @@
 const zhCN = {
   bgColor: '背景颜色',
+  block: {
+    copy: '复制',
+    delete: '删除块',
+    select: '选中',
+  },
   cancel: '取消',
   codemirror: {
     copyFailed: '复制失败',

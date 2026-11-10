@@ -1,5 +1,10 @@
 const locale = {
   bgColor: 'Background Color',
+  block: {
+    copy: 'Copy',
+    delete: 'Delete block',
+    select: 'Select',
+  },
   cancel: 'Cancel',
   codemirror: {
     copyFailed: 'Copy failed',

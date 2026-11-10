@@ -19,6 +19,15 @@ import type { ILocaleKeys } from './locale';
 export type Commands = Map<LexicalCommand<unknown>, Array<Set<CommandListener<unknown>>>>;
 export type CommandsClean = Map<LexicalCommand<unknown>, () => void>;
 
+/**
+ * 节点注册变换：在 editor 初始化前对节点表做一次改写/过滤。
+ * 返回 null/undefined 表示把这个节点从注册表里去掉。
+ */
+export type INodeRegistrationTransform = (
+  node: LexicalNodeConfig,
+  index: number,
+) => LexicalNodeConfig | null | undefined;
+
 export type IDecoratorFunc = (_node: LexicalNode, _editor: LexicalEditor) => any;
 export type IDecorator =
   | {
@@ -340,6 +349,13 @@ export interface IEditorKernel extends IEditor {
    * Register Lexical Node
    * @param nodes
    */
+  registerNodeTransform(transform: INodeRegistrationTransform): () => void;
+
+  /**
+   * 给 contenteditable 根节点挂 class（编辑器初始化前后都能生效）
+   */
+  registerRootClassName(className: string): () => void;
+
   registerNodes(nodes: Array<LexicalNodeConfig>): void;
   /**
    * Register service
