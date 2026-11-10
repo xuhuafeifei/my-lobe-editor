@@ -14,6 +14,7 @@ import {
   OutlinePanel,
   OutlineProvider,
   ReactAutoCompletePlugin,
+  ReactBlockPlugin,
   ReactCodePlugin,
   ReactCodemirrorPlugin,
   ReactFilePlugin,
@@ -325,6 +326,7 @@ const Demo: FC<Pick<CollapseProps, 'collapsible' | 'defaultActiveKey'>> = (props
               pasteVSCodeAsCodeBlock
               placeholder={'Type something...'}
               plugins={[
+                ReactBlockPlugin,
                 ReactListPlugin,
                 ReactLinkPlugin,
                 ReactImagePlugin,

@@ -2,6 +2,17 @@
 
 # Changelog
 
+### [version 1.0.0-fork.41](https://github.com/xuhuafeifei/my-lobe-editor)
+
+<sup>Released on **2026-11-10**</sup>
+
+#### ✨ Features
+
+- **block**: port upstream v7.2.1 block handle plugin (drag handle only; the "plus" action button is registered by the slash plugin upstream and is not included yet).
+- **kernel**: add registerNodeTransform / registerRootClassName on both kernel and KernelPlugin.
+
+<br/>
+
 ### [version 1.0.0-fork.40](https://github.com/xuhuafeifei/my-lobe-editor)
 
 <sup>Released on **2026-11-08**</sup>
