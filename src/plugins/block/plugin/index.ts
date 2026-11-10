@@ -123,12 +123,22 @@ const patchBlockNodeCreateDOM = (nodeClass: LexicalNodeClass, attributeName: str
         return false;
       }
 
+      // 表格是 Lexical 的 shadow root：不在这里先拦掉，就会穿透进去给 tr/td 也打上 block id，
+      // hover 锚点落在单元格上 → 菜单在表格里乱跳。表格整体由 TableNode 那一层自己兜住。
+      if (current.getType() === 'table' || current.getType() === 'tablerow' || current.getType() === 'tablecell') {
+        return false;
+      }
+
       if (current.getType() === 'root' || current.isShadowRoot?.()) {
         return true;
       }
 
       while (current && typeof current.getType === 'function') {
         const parentType = current.getType();
+
+        if (parentType === 'table' || parentType === 'tablerow' || parentType === 'tablecell') {
+          return false;
+        }
 
         if (parentType === 'root' || current.isShadowRoot?.()) {
           return true;

@@ -2,6 +2,16 @@
 
 # Changelog
 
+### [version 1.0.0-fork.43](https://github.com/xuhuafeifei/my-lobe-editor)
+
+<sup>Released on **2026-11-10**</sup>
+
+#### 🐛 Bug Fixes
+
+- **block**: stop marking table rows/cells as blocks. Lexical tables are shadow roots, so the root-chain walk used to pierce them and put `data-block-id` on every `<tr>` — hover then anchored to a cell and the block menu jumped around inside the table, and "+" inserted into the table instead of after it.
+
+<br/>
+
 ### [version 1.0.0-fork.42](https://github.com/xuhuafeifei/my-lobe-editor)
 
 <sup>Released on **2026-11-10**</sup>
