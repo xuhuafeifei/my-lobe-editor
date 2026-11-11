@@ -1,5 +1,6 @@
 import {
   IEditor,
+  INSERT_ALERT_COMMAND,
   INSERT_CODEINLINE_COMMAND,
   INSERT_CODEMIRROR_COMMAND,
   INSERT_FILE_COMMAND,
@@ -13,6 +14,7 @@ import {
   INSERT_TABLE_COMMAND,
   OutlinePanel,
   OutlineProvider,
+  ReactAlertPlugin,
   ReactAutoCompletePlugin,
   ReactBlockPlugin,
   ReactCodePlugin,
@@ -39,6 +41,7 @@ import {
   Heading1Icon,
   Heading2Icon,
   Heading3Icon,
+  InfoIcon,
   MinusIcon,
   Network,
   SigmaIcon,
@@ -177,6 +180,14 @@ const Demo: FC<Pick<CollapseProps, 'collapsible' | 'defaultActiveKey'>> = (props
 
       {
         type: 'divider',
+      },
+      {
+        icon: InfoIcon,
+        key: 'alert',
+        label: 'Alert',
+        onSelect: (editor) => {
+          editor.dispatchCommand(INSERT_ALERT_COMMAND, { alertType: 'note' });
+        },
       },
       {
         icon: MinusIcon,
@@ -327,6 +338,7 @@ const Demo: FC<Pick<CollapseProps, 'collapsible' | 'defaultActiveKey'>> = (props
               placeholder={'Type something...'}
               plugins={[
                 ReactBlockPlugin,
+                ReactAlertPlugin,
                 ReactListPlugin,
                 ReactLinkPlugin,
                 ReactImagePlugin,

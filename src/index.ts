@@ -1,6 +1,7 @@
 export * from './editor-kernel';
 export * from './editor-kernel/react';
 export * from './headless';
+export * from './plugins/alert';
 export * from './plugins/auto-complete';
 export * from './plugins/block';
 export * from './plugins/code';

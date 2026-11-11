@@ -29,6 +29,14 @@ const zhCN = {
     download: '下载',
     replace: '替换',
   },
+  alert: {
+    caution: '小心',
+    changeType: '切换提示类型',
+    important: '重要',
+    note: '注意',
+    tip: '提示',
+    warning: '警告',
+  },
   slash: {
     addBlock: '添加块',
   },

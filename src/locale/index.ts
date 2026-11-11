@@ -29,6 +29,14 @@ const locale = {
     download: 'Download',
     replace: 'Replace',
   },
+  alert: {
+    caution: 'Caution',
+    changeType: 'Change alert type',
+    important: 'Important',
+    note: 'Note',
+    tip: 'Tip',
+    warning: 'Warning',
+  },
   slash: {
     addBlock: 'Add block',
   },
