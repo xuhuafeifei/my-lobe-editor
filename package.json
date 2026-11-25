@@ -1,6 +1,6 @@
 {
   "name": "@fgbg/lobe-editor",
-  "version": "1.0.0-fork.48",
+  "version": "1.0.0-fork.49",
   "description": "A powerful and extensible rich text editor built on Meta's Lexical framework, providing a modern editing experience with React integration.",
   "keywords": [
     "lobehub",
@@ -182,6 +182,8 @@
     "react-hotkeys-hook": "^5.2.1",
     "remark": "^15.0.1",
     "remark-cli": "^12.0.1",
+    "remark-gfm": "^4.0.1",
+    "remark-math": "^6.0.0",
     "semantic-release": "^21.1.2",
     "stylelint": "^15.11.0",
     "tsdown": "^0.21.4",

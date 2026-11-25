@@ -1,8 +1,11 @@
 import { mergeRegister } from '@lexical/utils';
 import {
+  $createRangeSelection,
+  $getNodeByKey,
   $getSelection,
   $isRangeSelection,
   $isTextNode,
+  $setSelection,
   COMMAND_PRIORITY_CRITICAL,
   KEY_DOWN_COMMAND,
   type LexicalEditor,
@@ -28,11 +31,11 @@ function $inCodeContext(): boolean {
   const selection = $getSelection();
   if (!$isRangeSelection(selection)) return false;
 
-  let node: ReturnType<typeof selection.anchor.getNode> | null = selection.anchor.getNode();
+  let node = selection.anchor.getNode();
   while (node) {
     const type = node.getType();
     if (type === 'code' || type === 'codeInline' || type === 'code-highlight') return true;
-    node = node.getParent();
+    node = node.getParent() as typeof node;
   }
   return false;
 }
@@ -52,12 +55,16 @@ export function registerInlinePairing(
   editor: LexicalEditor,
   service: IMarkdownShortCutService,
 ): () => void {
-  const transformers = (
-    service as unknown as { textFormatTransformersByTrigger: FormatTransformers }
-  ).textFormatTransformersByTrigger;
+  /**
+   * 惰性读取：各插件在 MarkdownPlugin.onInit 之后才注册自己的 text-format 标记
+   * （例如 CodePlugin 的 `` ` ``），提前取快照会漏掉后注册的标记。
+   */
+  const getTransformers = (): FormatTransformers =>
+    (service as unknown as { textFormatTransformersByTrigger?: FormatTransformers })
+      .textFormatTransformersByTrigger ?? {};
 
-  /** 仍在输入中的配对所在文本节点；光标离开时收尾 */
-  let pendingKey: NodeKey | null = null;
+  /** 仍在输入中的配对所在文本节点 */
+  const pendingKeys = new Set<NodeKey>();
 
   return mergeRegister(
     editor.registerCommand(
@@ -101,24 +108,23 @@ export function registerInlinePairing(
 
               const node = selection.anchor.getNode();
               if ($isTextNode(node)) {
-                $runTextFormatTransformers(node as TextNode, plan.caret, transformers as never);
+                $runTextFormatTransformers(node as TextNode, plan.caret, getTransformers() as never);
               }
-              pendingKey = null;
+              pendingKeys.delete(key);
               return;
             }
 
             selection.insertText(plan.text);
+
             // insertText 可能切分/替换文本节点，取插入后的实际 key
             const after = $getSelection();
-            if (!$isRangeSelection(after) || after.anchor.type !== 'text') {
-              pendingKey = null;
-              return;
-            }
+            if (!$isRangeSelection(after) || after.anchor.type !== 'text') return;
+
             const newKey = after.anchor.key;
             after.anchor.set(newKey, plan.caret, 'text');
             after.focus.set(newKey, plan.caret, 'text');
             after.dirty = true;
-            pendingKey = newKey;
+            pendingKeys.add(newKey);
           },
           { discrete: true },
         );
@@ -130,44 +136,82 @@ export function registerInlinePairing(
 
     // 光标离开配对（方向键 / 点到别处 / 回车）时收尾
     editor.registerUpdateListener(({ editorState }) => {
-      if (!pendingKey) return;
+      if (pendingKeys.size === 0) return;
 
-      const key = pendingKey;
-      const node = editorState._nodeMap.get(key);
-      if (!$isTextNode(node)) {
-        pendingKey = null;
-        return;
-      }
+      /** 本轮需要定型的目标 */
+      const commits: Array<{ caret: number | null; key: NodeKey }> = [];
 
-      const caret = editorState.read(() => {
+      editorState.read(() => {
         const selection = $getSelection();
-        if (
+        const caretKey =
           $isRangeSelection(selection) &&
           selection.isCollapsed() &&
-          selection.anchor.key === key &&
           selection.anchor.type === 'text'
-        ) {
-          return selection.anchor.offset;
+            ? selection.anchor.key
+            : null;
+        const caretOffset =
+          $isRangeSelection(selection) && selection.isCollapsed()
+            ? selection.anchor.offset
+            : null;
+
+        for (const key of pendingKeys) {
+          const node = $getNodeByKey(key);
+          if (!$isTextNode(node)) {
+            pendingKeys.delete(key);
+            continue;
+          }
+
+          const caret = caretKey === key ? caretOffset : null;
+          const pair = findPendingPair(node.getTextContent(), caret, getTransformers());
+
+
+          // 配对还没成形（只敲了开标记 / 已被转换）
+          if (!pair) {
+            // 光标已离开该节点，不必再盯
+            if (caret === null) pendingKeys.delete(key);
+            continue;
+          }
+
+          // 光标仍在配对内：用户还在填内容
+          if (caret !== null && caret <= pair.closeEnd) continue;
+
+
+          commits.push({ caret, key });
         }
-        return null;
       });
 
-      const pair = findPendingPair(node.getTextContent(), caret, transformers);
-      if (!pair) {
-        // 配对未成形（只敲了开标记）或已转换过；光标已离开就不再跟踪
-        if (caret === null) pendingKey = null;
-        return;
-      }
-      // 光标仍停在配对内：用户还在填内容
-      if (caret !== null && caret <= pair.closeEnd) return;
-
-      pendingKey = null;
+      if (commits.length === 0) return;
 
       editor.update(
         () => {
-          const live = editorState._nodeMap.get(key);
-          if (!$isTextNode(live)) return;
-          $runTextFormatTransformers(live as TextNode, pair.closeEnd + 1, transformers as never);
+          for (const { caret, key } of commits) {
+            pendingKeys.delete(key);
+
+            const live = $getNodeByKey(key);
+            if (!$isTextNode(live)) continue;
+
+            const pair = findPendingPair(live.getTextContent(), caret, getTransformers());
+            if (!pair) continue;
+
+
+            const converted = $runTextFormatTransformers(
+              live as TextNode,
+              pair.closeEnd + 1,
+              getTransformers() as never,
+            );
+            if (!converted) continue;
+
+            // 光标原本停在配对之后：按删掉的标记长度回推，保持原位
+            if (caret === null) continue;
+            const shifted = caret - pair.tagLength * 2;
+            if (shifted < 0) continue;
+
+            const next = $createRangeSelection();
+            next.anchor.set(key, shifted, 'text');
+            next.focus.set(key, shifted, 'text');
+            next.dirty = true;
+            $setSelection(next);
+          }
         },
         { discrete: true },
       );
