@@ -100,6 +100,7 @@ const EPHEMERAL_KEYS = new Set([
   'textStyle',
   'detail',
   'mode',
+  'indent', // 0 vs missing; MD parse / editor.toJSON 常不一致
 ]);
 
 /**
@@ -124,6 +125,16 @@ function canonicalizeForCompare(value: unknown): unknown {
     next[key] = canonicalizeForCompare(raw);
   }
   return next;
+}
+
+/** Visible plain text of a block (for Diff equality when JSON meta still drifts). */
+function plainTextOf(node: SerializedLexicalNode | null | undefined): string {
+  if (!node) return '';
+  const record = node as NodeRecord;
+  if (typeof record.text === 'string') return record.text;
+  const children = getChildren(node);
+  if (!children) return '';
+  return children.map((c) => plainTextOf(c)).join('');
 }
 
 function isTextNode(node: SerializedLexicalNode): node is SerializedTextNodeLike {
@@ -163,9 +174,19 @@ function coalesceAdjacentTextNodes(nodes: SerializedLexicalNode[]): SerializedLe
 function nodesEqual(a: SerializedLexicalNode, b: SerializedLexicalNode): boolean {
   const left = coalesceAdjacentTextNodes([a])[0] ?? a;
   const right = coalesceAdjacentTextNodes([b])[0] ?? b;
-  return (
+  if (
     JSON.stringify(canonicalizeForCompare(left)) === JSON.stringify(canonicalizeForCompare(right))
-  );
+  ) {
+    return true;
+  }
+  /*
+   * overwriteAll: live editor JSON vs MD 再解析经常在未列入的字段上漂移，
+   * 导致同文案段落全员变 modify、整篇红绿糊成一片。
+   * 同块类型 + 可见纯文本相同 → 视为 equal（DiffHunk 本来也只展示纯文本旧行）。
+   */
+  const leftType = getNormalizedBlockType(left);
+  const rightType = getNormalizedBlockType(right);
+  return Boolean(leftType && leftType === rightType && plainTextOf(left) === plainTextOf(right));
 }
 
 function appendStyle(baseStyle: unknown, extraStyle: string): string {
@@ -645,6 +666,15 @@ export function computeLexicalDiffRows(
       const newBlock = inserts[pairIndex] ?? null;
 
       if (oldBlock && newBlock) {
+        // 标题 p→h1 等会把后续块挤进 delete/insert 流；配对时再跑一次 equal，避免同文假 modify
+        if (nodesEqual(oldBlock, newBlock)) {
+          rows.push({
+            kind: 'equal',
+            newCell: createCell(oldBlock),
+            oldCell: createCell(oldBlock),
+          });
+          continue;
+        }
         rows.push({
           kind: 'modify',
           newCell: createCell(newBlock),

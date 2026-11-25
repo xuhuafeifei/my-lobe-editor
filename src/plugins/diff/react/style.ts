@@ -146,16 +146,25 @@ export const diffHunkTheme = createStaticStyles(
     }
 
     &.is-update {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
       background: transparent;
 
       /* chrome 宿主本身不留底缝 */
       & > [data-diff-chrome-kind] {
+        flex: 0 0 auto;
         margin: 0 !important;
         padding: 0;
         line-height: 0;
       }
 
       & > :not([data-diff-chrome-kind]) {
+        flex: 0 0 auto;
+        /* 物理 longhand 压掉 .mdocs-editor p/h* 的 margin-top/bottom（逻辑属性有时压不住） */
+        margin: 0 !important;
+        margin-top: 0 !important;
+        margin-bottom: 0 !important;
         margin-block: 0 !important;
         background: color-mix(in srgb, #3fb950 16%, transparent);
       }

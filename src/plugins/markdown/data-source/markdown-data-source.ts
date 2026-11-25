@@ -231,7 +231,11 @@ export default class MarkdownDataSource extends DataSource {
       const rootCtx = new MarkdownWriterContext(this.markdownService);
 
       rootNode.getChildren().forEach((child) => rootCtx.processChild(rootCtx, child));
-      return this.formatMarkdown(rootCtx.toString());
+      const raw = rootCtx.toString();
+      // remark collapses consecutive blank lines; callers that need empty
+      // paragraphs (e.g. copy full text) pass format: false.
+      if (options?.format === false) return raw;
+      return this.formatMarkdown(raw);
     });
   }
 }

@@ -33,6 +33,7 @@ import { INSERT_MARKDOWN_COMMAND, registerMarkdownCommand } from '../command';
 import MarkdownDataSource from '../data-source/markdown-data-source';
 import { IMarkdownShortCutService, MarkdownShortCutService } from '../service/shortcut';
 import { canContainTransformableMarkdown } from '../utils';
+import { registerInlinePairing } from './inline-pair';
 
 /**
  * Plain-text Mermaid / diagram snippets look like “multi-paragraph Markdown” (blank lines → high score)
@@ -174,6 +175,9 @@ export const MarkdownPlugin: IEditorPluginConstructor<MarkdownPluginOptions> = c
   }
 
   onInit(editor: LexicalEditor): void {
+    // 行内标记自动配对：先输完 `  / * / ** 结构，再填内容
+    this.register(registerInlinePairing(editor, this.service));
+
     this.register(
       editor.registerUpdateListener(({ tags, dirtyLeaves, editorState, prevEditorState }) => {
         // Ignore updates from collaboration and undo/redo (as changes already calculated)

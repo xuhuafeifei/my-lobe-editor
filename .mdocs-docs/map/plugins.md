@@ -16,7 +16,7 @@
 
 ### Inline Diff（DiffHunk / Agent slot）
 
-- **关键词**：`DiffPlugin` `DiffHunkNode` `DiffChromeNode` `APPLY_DIFF_OP_COMMAND` `ReactDiffPlugin` `acceptDiffOp` `hasPendingDiff` `overwrite_all`
+- **关键词**：`DiffPlugin` `DiffHunkNode` `DiffChromeNode` `APPLY_DIFF_OP_COMMAND` `ReactDiffPlugin` `acceptDiffOp` `hasPendingDiff` `overwriteAll` `flattenCanonicalState` `updateSlot` `computeLexicalDiffRows`
 - **需求**：[`../requirements/inline-diff-slot-agent/`](../requirements/inline-diff-slot-agent/)
 - **ADR**：[`../decisions/002-inline-diff-live-hunk-review-draft.md`](../decisions/002-inline-diff-live-hunk-review-draft.md)
 - **定位**：
@@ -25,10 +25,11 @@
   | `src/plugins/diff/plugin/index.ts` | `DiffPlugin` | |
   | `src/plugins/diff/node/DiffHunkNode.ts` | `DiffHunkNode` | |
   | `src/plugins/diff/node/DiffChromeNode.ts` | `DiffChromeNode` | |
-  | `src/plugins/diff/command/index.ts` | `$applyOp` `$accept` `$reject` | |
+  | `src/plugins/diff/command/index.ts` | `$applyOp` `$accept` `$reject` `hasPendingDiff` | |
+  | `src/plugins/diff/api.ts` | `updateSlot` `insertAfterSlot` `removeSlot` `overwriteAll` `flattenCanonicalState` `assertCanPublish` | |
   | `src/plugins/diff/react/ReactDiffPlugin.tsx` | `ReactDiffPlugin` | |
   | `src/plugins/diff/react/components/DiffReviewBar.tsx` | `DiffReviewBar` | |
-  | `src/renderer/diff/compute.ts` | `computeLexicalDiffRows` | |
+  | `src/renderer/diff/compute.ts` | `computeLexicalDiffRows` `nodesEqual` | |
 
 ### 内容插件
 

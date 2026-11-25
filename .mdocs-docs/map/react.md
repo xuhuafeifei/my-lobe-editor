@@ -30,12 +30,14 @@
 
 ### Renderer / Diff
 
-- **关键词**：`LexicalRenderer` `LexicalDiff` `NodeRenderer` `createDefaultRenderers`
+- **关键词**：`LexicalRenderer` `LexicalDiff` `computeLexicalDiffRows` `NodeRenderer` `createDefaultRenderers`
 - **定位**：
   | 路径 | 符号 | 行号（可选） |
   | ---------------------------------- | ------------------------ | ------ |
   | `src/renderer/LexicalRenderer.tsx` | `LexicalRenderer` | |
   | `src/renderer/LexicalDiff.tsx` | `LexicalDiff` | |
+  | `src/renderer/diff/compute.ts` | `computeLexicalDiffRows` | |
+  | `src/renderer/diff/compute.test.ts` | 块级 equal / LCS 回归 | |
   | `src/renderer/renderers/` | `createDefaultRenderers` | |
   | `src/renderer/nodes/` | `rendererNodes` | |
 

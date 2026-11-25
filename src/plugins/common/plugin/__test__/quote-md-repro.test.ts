@@ -188,7 +188,7 @@ describe('quote markdown export', () => {
     kernel.setDocument('markdown', md);
     const again = String(kernel.getDocument('markdown'));
     expect(again).toMatch(/>\s*第二行引用/);
-    const json = kernel.getDocument('json') as {
+    const json = kernel.getDocument('json') as unknown as {
       root: { children: Array<{ type: string }> };
     };
     expect(json.root.children.filter((c) => c.type === 'quote')).toHaveLength(1);
