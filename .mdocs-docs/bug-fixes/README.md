@@ -8,3 +8,4 @@
 | [mermaid-render-error-boundary-2026-05-09](./mermaid-render-error-boundary-2026-05-09.md) | Mermaid 渲染失败灰色占位    |
 | [link-plugin-interaction-2026-05-14](./link-plugin-interaction-2026-05-14.md)             | 链接编辑 / 跳转 / 异步 read |
 | [markmap-integration-2026-05-14](./markmap-integration-2026-05-14.md)                     | Markmap 集成与粘贴路径      |
+| [inline-marker-autoclose-2026-11-25](./inline-marker-autoclose-2026-11-25.md)             | 行内标记先输结构再填内容    |

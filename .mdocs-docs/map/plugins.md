@@ -14,6 +14,19 @@
   | `src/plugins/markdown/plugin/index.ts` | `MarkdownPlugin` | |
   | `src/plugins/upload/plugin/index.ts` | `UploadPlugin` | |
 
+### 行内标记自动定型（先输结构再填内容）
+
+- **关键词**：`registerInlinePairing` `findCompletePair` `textFormatTransformersByTrigger` `$runTextFormatTransformers`
+- **说明**：update listener 事后复查，内容非空的完整配对（`` `x` `` / `*x*` / `**x**`）自动转成行内格式。**不做 auto-pair**。
+- **记录**：[`../bug-fixes/inline-marker-autoclose-2026-11-25.md`](../bug-fixes/inline-marker-autoclose-2026-11-25.md)
+- **定位**：
+  | 路径 | 符号 | 行号（可选） |
+  | ------------------------------------------------- | ---------------------- | ------ |
+  | `src/plugins/markdown/plugin/inline-pair.ts` | `registerInlinePairing` | |
+  | `src/plugins/markdown/plugin/index.ts` | `MarkdownPlugin.onInit` | 注册点 |
+  | `src/plugins/markdown/utils/inline-pair.ts` | `findCompletePair` | |
+  | `src/plugins/markdown/service/transformers.ts` | `$runTextFormatTransformers` | 复用其定型 |
+
 ### Inline Diff（DiffHunk / Agent slot）
 
 - **关键词**：`DiffPlugin` `DiffHunkNode` `DiffChromeNode` `APPLY_DIFF_OP_COMMAND` `ReactDiffPlugin` `acceptDiffOp` `hasPendingDiff` `overwriteAll` `flattenCanonicalState` `updateSlot` `computeLexicalDiffRows`
