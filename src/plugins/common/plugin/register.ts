@@ -1,4 +1,5 @@
 import { $isCodeHighlightNode, $isCodeNode } from '@lexical/code-core';
+import { $isListItemNode, $isListNode } from '@lexical/list';
 import { $isHeadingNode, QuoteNode } from '@lexical/rich-text';
 import { mergeRegister } from '@lexical/utils';
 import {
@@ -55,7 +56,11 @@ function resolveElement(
       block = parent;
     }
   }
-  return block.getChildAtIndex(isBackward ? offset - 1 : offset);
+  const childIndex = isBackward ? offset - 1 : offset;
+  if (childIndex < 0 || childIndex >= block.getChildrenSize()) {
+    return null;
+  }
+  return block.getChildAtIndex(childIndex);
 }
 
 function isCodeNodeLastLine(focusNode: LexicalNode) {
@@ -135,6 +140,12 @@ export function $getDownUpNode(focus: PointType, isUp: boolean): null | LexicalN
 function $isSelectionAtEndOfRoot(selection: RangeSelection) {
   const focus = selection.focus;
   return focus.key === 'root' && focus.offset === $getRoot().getChildrenSize();
+}
+
+function $isSelectionInList(selection: RangeSelection) {
+  return Boolean(
+    $closest(selection.focus.getNode(), (node) => $isListNode(node) || $isListItemNode(node)),
+  );
 }
 
 export function registerHeaderBackspace(editor: LexicalEditor) {
@@ -283,6 +294,11 @@ export function registerRichKeydown(
             return true;
           }
         } else if ($isRangeSelection(selection)) {
+          // Non-collapsed / Shift 选择交给 Lexical 默认处理：这里只负责折叠光标跨块，
+          // 否则会把用户的选区直接折叠成光标。列表内也交回默认处理（缩进/续列）。
+          if (!selection.isCollapsed() || event.shiftKey || $isSelectionInList(selection)) {
+            return false;
+          }
           const possibleNode = $getAdjacentNode(selection.focus, true);
           const upblock = possibleNode || $getDownUpNode(selection.focus, true);
           if (!event.shiftKey && $isDecoratorNode(possibleNode)) {
@@ -317,6 +333,9 @@ export function registerRichKeydown(
         const selection = $getSelection();
         if ($isRangeSelection(selection)) {
           if (!selection.isCollapsed()) {
+            return false;
+          }
+          if (event.shiftKey) {
             return false;
           }
           const focusNode = selection.focus.getNode();
@@ -376,6 +395,9 @@ export function registerRichKeydown(
             return true;
           }
         } else if ($isRangeSelection(selection)) {
+          if (!selection.isCollapsed() || event.shiftKey || $isSelectionInList(selection)) {
+            return false;
+          }
           if ($isSelectionAtEndOfRoot(selection)) {
             event.preventDefault();
             return true;
@@ -413,6 +435,9 @@ export function registerRichKeydown(
       (event) => {
         const selection = $getSelection();
         if ($isRangeSelection(selection)) {
+          if (!selection.isCollapsed() || event.shiftKey) {
+            return false;
+          }
           const focusNode = selection.focus.getNode();
           if (
             $isElementNode(focusNode) &&
