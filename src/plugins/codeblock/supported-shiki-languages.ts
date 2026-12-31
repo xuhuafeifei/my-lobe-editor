@@ -1,7 +1,7 @@
 import type { LanguageInput } from '@shikijs/types';
 
 /**
- * Curated Shiki languages for @fgbg/lobe-editor.
+ * Curated Shiki languages for @xhff/lobe-editor.
  *
  * Do NOT import `bundledLanguagesInfo` from `shiki` — that module references
  * every language and forces Vite to emit ~300+ lang chunks. Only list langs
